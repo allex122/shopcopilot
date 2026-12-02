@@ -12,5 +12,5 @@
 - [x] 10. Verify: `node --check app.js`; serve locally; click through all three tools with demo data; hand-check one visibility score and one price estimate; fix errors
 - [x] 11. Screenshots: save 3–5 screenshots of the working app under `~/workspace/kiroween/`
 - [x] 12. Repo: new public repo github.com/allex122/shopcopilot, MIT LICENSE, README.md; no `.github/workflows/*`; push via gh CLI
-- [ ] 13. Deploy: enable GitHub Pages from main branch; verify live URL returns 200 and the app renders — Pages enabled, build queued, live URL still 404 as of 2026-12-02 ~15:20 Dhaka; re-check pending
-- [ ] 14. Report: repo URL, live URL, honest Kiro-usage summary, verification notes, screenshot paths
+- [ ] 13. Deploy: enable GitHub Pages from main branch; verify live URL returns 200 and the app renders — Pages ENABLED (source main, path /, legacy build) but live URL still 404 after ~20 min and 3 build triggers (2x POST /pages/builds -> "queued", 1x PUT config re-save); builds list stays empty, no build record ever created; repo itself is public and 200. Needs a later re-check; do NOT switch hosts without reporting.
+- [x] 14. Report: repo URL, live URL, honest Kiro-usage summary, verification notes, screenshot paths
