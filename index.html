@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ShopCopilot — Local Visibility, Content &amp; AI Price Picker for Small Shops</title>
+<meta name="description" content="ShopCopilot: check your shop's local visibility score, generate a week of Google Posts, and pick the cheapest AI model for your content work. Free, no sign-up, no API keys.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <h1>ShopCopilot</h1>
+    <p class="subtitle">Your shop's local visibility, content &amp; AI pricing — in one free page 🎃</p>
+    <p class="tagline">Built for small local shops: cafes, restaurants, plumbers, dentists, auto repair. No sign-up. No API keys. Works offline once loaded.</p>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- Tabs -->
+  <nav class="tabs" aria-label="ShopCopilot tools">
+    <button class="tab active" data-tab="score" type="button">1 · Visibility Score</button>
+    <button class="tab" data-tab="content" type="button">2 · Content Generator</button>
+    <button class="tab" data-tab="price" type="button">3 · Model Price Picker</button>
+  </nav>
+
+  <!-- ============ TOOL 1: VISIBILITY SCORE ============ -->
+  <section id="tab-score" class="tool card" aria-label="Visibility Score">
+    <h2>Visibility Score</h2>
+    <p class="intro">How visible is your shop on Google Maps and Google Search? Answer 9 quick questions and get a transparent 0–100 score, your biggest gaps, and a 30-day fix plan. The scoring rules are shown under the form — every point is hand-checkable. <strong>Scores estimate visibility, they do not guarantee any ranking.</strong></p>
+
+    <div class="demo-row">
+      <span class="demo-label">Try it in one click:</span>
+      <button id="demo1-btn" type="button" class="btn btn-demo">DEMO 1 · Riverside Cafe</button>
+      <button id="demo2-btn" type="button" class="btn btn-demo">DEMO 2 · QuickFix Plumbing</button>
+    </div>
+
+    <form id="score-form" class="form-grid">
+      <label>Business name
+        <input id="sc-name" type="text" placeholder="e.g. Riverside Cafe" required>
+      </label>
+      <label>Category
+        <select id="sc-category">
+          <option value="cafe">Cafe</option>
+          <option value="restaurant">Restaurant</option>
+          <option value="plumbing">Plumbing</option>
+          <option value="dental">Dental</option>
+          <option value="auto">Auto repair</option>
+          <option value="other">Other</option>
+        </select>
+      </label>
+      <label>City
+        <input id="sc-city" type="text" placeholder="e.g. Khulna">
+      </label>
+      <label>Google rating (0–5)
+        <input id="sc-rating" type="number" min="0" max="5" step="0.1" placeholder="e.g. 4.2" required>
+      </label>
+      <label>Review count
+        <input id="sc-reviews" type="number" min="0" step="1" placeholder="e.g. 18" required>
+      </label>
+      <label>Photo count (on your Google profile)
+        <input id="sc-photos" type="number" min="0" step="1" placeholder="e.g. 6" required>
+      </label>
+      <label>Google Posts per week
+        <input id="sc-posts" type="number" min="0" step="1" placeholder="e.g. 0" required>
+      </label>
+      <label>Do you have a website?
+        <select id="sc-website">
+          <option value="yes">Yes</option>
+          <option value="no">No</option>
+        </select>
+      </label>
+      <label>Is your name, address &amp; phone the same everywhere online?
+        <select id="sc-nap">
+          <option value="yes">Yes — consistent</option>
+          <option value="no">No — not consistent</option>
+        </select>
+      </label>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Check my score</button>
+      </div>
+    </form>
+
+    <details class="scoring-rules">
+      <summary>How the score is calculated (transparent, 100 points total)</summary>
+      <ul>
+        <li><strong>Google rating — 20 pts:</strong> rating ÷ 5 × 20 (e.g. 4.5 → 18)</li>
+        <li><strong>Review count — 20 pts:</strong> 0 → 0; 1–9 → 6; 10–29 → 12; 30–99 → 16; 100+ → 20</li>
+        <li><strong>Photos — 15 pts:</strong> 0 → 0; 1–4 → 5; 5–9 → 10; 10+ → 15</li>
+        <li><strong>Google Posts / week — 15 pts:</strong> 0 → 0; 1 → 10; 2+ → 15</li>
+        <li><strong>Website — 15 pts:</strong> yes → 15; no → 0</li>
+        <li><strong>Name / address / phone consistent — 15 pts:</strong> yes → 15; no → 0</li>
+      </ul>
+      <p>Bands: <strong>80–100 Strong</strong> · <strong>60–79 Good</strong> · <strong>40–59 Needs work</strong> · <strong>0–39 At risk</strong>.</p>
+    </details>
+
+    <div id="score-result" class="result" hidden>
+      <div class="score-display">
+        <div class="score-number"><span id="score-value">–</span><span class="score-max">/100</span></div>
+        <div class="score-bar" role="img" aria-label="Visibility score bar"><div id="score-bar-fill" class="score-bar-fill"></div></div>
+        <p class="score-band" id="score-band"></p>
+        <p class="score-name" id="score-name"></p>
+      </div>
+
+      <h3>Score breakdown</h3>
+      <table class="breakdown">
+        <thead><tr><th>Factor</th><th>Earned</th><th>Max</th><th>Points lost</th></tr></thead>
+        <tbody id="breakdown-body"></tbody>
+      </table>
+
+      <h3>Your biggest gaps — fix these first</h3>
+      <ol id="gap-list" class="gap-list"></ol>
+
+      <h3>Your 30-day fix plan</h3>
+      <div id="plan-weeks" class="plan-weeks"></div>
+      <p class="fineprint">This is a self-assessment checklist, not a guarantee of any Google ranking. Scores are estimates based on the answers you entered.</p>
+    </div>
+  </section>
+
+  <!-- ============ TOOL 2: CONTENT GENERATOR ============ -->
+  <section id="tab-content" class="tool card" aria-label="Content Generator" hidden>
+    <h2>Content Generator</h2>
+    <p class="intro">A full week of Google Posts plus review-reply templates, written from your own details. Fill in the four fields, pick a tone, and copy what you like — paste straight into your Google Business Profile.</p>
+
+    <div class="demo-row">
+      <span class="demo-label">Try it in one click:</span>
+      <button id="content-demo-btn" type="button" class="btn btn-demo">DEMO · Riverside Cafe</button>
+    </div>
+
+    <form id="content-form" class="form-grid">
+      <label>Business type
+        <input id="cg-type" type="text" placeholder="e.g. cafe" required>
+      </label>
+      <label>Business name
+        <input id="cg-name" type="text" placeholder="e.g. Riverside Cafe" required>
+      </label>
+      <label>City / area
+        <input id="cg-city" type="text" placeholder="e.g. Khulna">
+      </label>
+      <label>This week's offer or event
+        <input id="cg-offer" type="text" placeholder="e.g. 20% off all breakfast combos" required>
+      </label>
+      <label>Tone
+        <select id="cg-tone">
+          <option value="friendly">Friendly</option>
+          <option value="professional">Professional</option>
+          <option value="playful">Playful</option>
+        </select>
+      </label>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Generate my week</button>
+      </div>
+    </form>
+
+    <div id="content-result" class="result" hidden>
+      <h3>Your week of Google Posts</h3>
+      <p class="hint">One post per day. Hooks rotate: offer, behind-the-scenes, local area, review spotlight, tip, event, call to action.</p>
+      <div id="posts-list" class="posts-list"></div>
+
+      <h3>Review-reply templates</h3>
+      <p class="hint">Edit the bracketed bits before you post. The negative reply takes the conversation offline — never argue in public.</p>
+      <div id="replies-list" class="posts-list"></div>
+    </div>
+  </section>
+
+  <!-- ============ TOOL 3: MODEL PRICE PICKER ============ -->
+  <section id="tab-price" class="tool card" aria-label="Model Price Picker" hidden>
+    <h2>Model Price Picker</h2>
+    <p class="intro">Which AI model is cheapest for your shop's content work? Pick a task and your monthly volume — we price 11 well-known models from a public price snapshot and show the math. <strong>All costs are estimates.</strong></p>
+
+    <form id="price-form" class="form-grid">
+      <label>Task
+        <select id="pp-task">
+          <option value="social">Write social posts</option>
+          <option value="reviews">Reply to reviews</option>
+          <option value="translate">Translate</option>
+          <option value="captions">Write captions</option>
+        </select>
+      </label>
+      <label>Monthly volume (words per month)
+        <input id="pp-words" type="number" min="1" step="1" value="10000" required>
+      </label>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Find the cheapest model</button>
+      </div>
+    </form>
+
+    <div class="assumptions">
+      <h3>Assumptions (shown so you can check the math)</h3>
+      <ul>
+        <li>1 word ≈ <strong>1.33 tokens</strong>.</li>
+        <li>Task input/output split: write social posts <strong>70% in / 30% out</strong>; reply to reviews <strong>60% in / 40% out</strong>; translate <strong>50% in / 50% out</strong>; write captions <strong>70% in / 30% out</strong>.</li>
+        <li>Monthly cost = (words × 1.33 × input share ÷ 1,000,000 × input price) + (words × 1.33 × output share ÷ 1,000,000 × output price).</li>
+        <li><strong>Best value</strong> = cheapest model with output price ≤ $10 per 1M tokens and input price ≤ $2.50 per 1M tokens. If no model meets that quality floor, best value = cheapest.</li>
+        <li>Prices are a static snapshot (see footer). Real prices change — check the provider before you buy.</li>
+      </ul>
+    </div>
+
+    <div id="price-result" class="result" hidden>
+      <div class="picks">
+        <div class="pick pick-cheapest">
+          <p class="pick-label">💰 Cheapest</p>
+          <p class="pick-model" id="pick-cheapest-model">–</p>
+          <p class="pick-cost" id="pick-cheapest-cost">–</p>
+        </div>
+        <div class="pick pick-value">
+          <p class="pick-label">⭐ Best value</p>
+          <p class="pick-model" id="pick-value-model">–</p>
+          <p class="pick-cost" id="pick-value-cost">–</p>
+        </div>
+      </div>
+      <p id="price-summary" class="price-summary"></p>
+
+      <h3>Top 3 by monthly cost</h3>
+      <table class="breakdown">
+        <thead><tr><th>#</th><th>Model</th><th>Input $/1M</th><th>Output $/1M</th><th>Est. cost / month</th></tr></thead>
+        <tbody id="top3-body"></tbody>
+      </table>
+      <div id="math-detail" class="math-detail"></div>
+      <p class="fineprint">Estimates only — based on the stated token assumptions and the price snapshot below. Actual bills depend on your real token usage and current provider prices.</p>
+    </div>
+    <p id="price-loading" class="hint">Loading model prices…</p>
+    <p id="price-error" class="error" hidden>Could not load <code>data/models.json</code>. Serve this folder over HTTP (e.g. <code>python3 -m http.server</code>) — loading the page from <code>file://</code> blocks local data files.</p>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>ShopCopilot</strong> — built for the Kiroween 2026 hackathon (Frankenstein track). Free to use; no sign-up, no API keys, no tracking.</p>
+    <p>Model prices: public snapshot from <a href="https://github.com/allex122/llm-pricing-dataset">github.com/allex122/llm-pricing-dataset</a>, commit <code>d051469</code>, 2026-12-01. Prices are USD per 1M tokens and change over time — all costs shown here are estimates.</p>
+    <p>Visibility scores and 30-day plans are self-assessment estimates based on your answers. They do not guarantee any Google ranking or business result.</p>
+  </div>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>

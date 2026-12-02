@@ -1,0 +1,91 @@
+{
+  "_meta": {
+    "source": "https://github.com/allex122/llm-pricing-dataset",
+    "source_file": "data/models.json",
+    "commit": "d051469b2230f626d64233fb77db5f2de11391e2",
+    "commit_date": "2026-12-01T14:30:29Z",
+    "commit_message": "feat(data): sync models.csv with 32 Dec 2026 models",
+    "pulled": "2026-12-02",
+    "approximate": false,
+    "note": "Prices are USD per 1M tokens, taken verbatim from Boss's public llm-pricing-dataset (32 models). No Mistral model exists in the dataset, so Meta Llama 3.3 70B is the open-model representative."
+  },
+  "models": [
+    {
+      "id": "claude-4-5-opus",
+      "name": "Claude 4.5 Opus",
+      "provider": "Anthropic",
+      "input_per_1m": 5,
+      "output_per_1m": 25
+    },
+    {
+      "id": "gemini-3-1-pro",
+      "name": "Gemini 3.1 Pro Preview",
+      "provider": "Google",
+      "input_per_1m": 2,
+      "output_per_1m": 12
+    },
+    {
+      "id": "claude-5-5-sonnet",
+      "name": "Claude Sonnet 5.5",
+      "provider": "Anthropic",
+      "input_per_1m": 2,
+      "output_per_1m": 10
+    },
+    {
+      "id": "gpt-5",
+      "name": "GPT-5",
+      "provider": "OpenAI",
+      "input_per_1m": 1.25,
+      "output_per_1m": 10
+    },
+    {
+      "id": "gpt-4o",
+      "name": "GPT-4o",
+      "provider": "OpenAI",
+      "input_per_1m": 2.5,
+      "output_per_1m": 10
+    },
+    {
+      "id": "gemini-3-flash",
+      "name": "Gemini 3 Flash",
+      "provider": "Google",
+      "input_per_1m": 0.5,
+      "output_per_1m": 3
+    },
+    {
+      "id": "deepseek-v4-pro",
+      "name": "DeepSeek V4 Pro",
+      "provider": "DeepSeek",
+      "input_per_1m": 0.5,
+      "output_per_1m": 2
+    },
+    {
+      "id": "llama-3-3-70b",
+      "name": "Llama 3.3 70B",
+      "provider": "Meta",
+      "input_per_1m": 0.7,
+      "output_per_1m": 0.8
+    },
+    {
+      "id": "gpt-4o-mini",
+      "name": "GPT-4o mini",
+      "provider": "OpenAI",
+      "input_per_1m": 0.15,
+      "output_per_1m": 0.6
+    },
+    {
+      "id": "deepseek-v3",
+      "name": "DeepSeek V3",
+      "provider": "DeepSeek",
+      "input_per_1m": 0.14,
+      "output_per_1m": 0.28
+    },
+    {
+      "id": "gemini-2-flash",
+      "name": "Gemini 2.0 Flash",
+      "provider": "Google",
+      "input_per_1m": 0.1,
+      "output_per_1m": 0.4
+    }
+  ]
+}
