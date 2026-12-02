@@ -11,8 +11,9 @@ No backend, no API keys, no signup, no tracking. Works offline once loaded.
 ## Run it
 
 ```bash
-# any static server works — the page must be served over HTTP, not file://,
-# because it loads data/models.json with fetch
+# any static server works; the page also opens directly from file:// —
+# the price data is inlined in index.html (data/models.json is kept in
+# the repo as the source of truth)
 python3 -m http.server 8000
 # open http://localhost:8000
 ```
@@ -23,7 +24,7 @@ Or open the live demo: https://allex122.github.io/shopcopilot/
 
 - **Visibility Score** — 100 points across 6 factors (rating 20, reviews 20, photos 15, posts 15, website 15, NAP consistency 15). Every factor shows earned / possible, so the score is hand-checkable. No ranking guarantees anywhere.
 - **Content Generator** — rule-based templates with a fixed hook rotation (offer, behind-the-scenes, local-area, review spotlight, tip, event, call to action). No LLM calls.
-- **Price Picker** — assumes 1 word ≈ 1.33 tokens, with a stated input/output split per task. All prices come from `data/models.json` only.
+- **Price Picker** — assumes 1 word ≈ 1.33 tokens, with a stated input/output split per task. All prices come from the bundled snapshot (inlined in `index.html`; source of truth `data/models.json`).
 
 ## Data sources
 

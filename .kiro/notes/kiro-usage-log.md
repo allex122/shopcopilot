@@ -28,3 +28,9 @@
 - True: "Kiro CLI 3.8.1 installed; project built spec-first with a real `.kiro/` directory (specs, steering, hooks); Kiro CLI ready for Boss to sign in."
 - NOT true (do not claim): "built with Kiro agent", "Kiro generated the code", or any Kiro chat/crew usage.
 - If Boss signs in (`kiro-cli login`) before submission, a real Kiro agent session can be run against this repo and this log should be updated with what it did.
+
+## Fix round (2026-12-02, after Claude/FableAI cross-check)
+
+- All fixes in this round were written by the agent following the spec in `.kiro/specs/shopcopilot/`, after a Claude (FableAI) cross-check that the parent triaged. The parent recomputed the demo hand-checks (54 and 26) and the GPT-4o mini $0.0038/mo math by hand and confirmed them correct; all 11 bundled prices were verified programmatically against the source dataset at commit `d051469` — no price was changed, and Claude 3.5 Haiku (input 0.8 / output 4.0 per 1M) was added from that same commit.
+- **No Kiro agent session ran in this fix round either.** `kiro-cli` was already installed (3.8.1); `chat`/`agent`/`crew` still require authentication, and no sign-in was attempted — that still needs Boss's OAuth sign-in (`kiro-cli login` with allex2.0service@gmail.com) if he wants a real Kiro session before submission.
+- What changed: price data inlined in `index.html` (fetch is fallback only); visible inline validation errors on the score form; posts gap-title copy fix; Claude 3.5 Haiku added (12 models); ARIA tab pattern; price-summary tie edge; docs updated (tasks 15–21, ARCHITECTURE.md fix-round section).

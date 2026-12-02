@@ -3,11 +3,12 @@
  * Plain vanilla JS, no dependencies. Three independent modules:
  *   1. Visibility Score  — transparent 0-100 scoring (see design.md)
  *   2. Content Generator — rule-based posts + review replies (no LLM calls)
- *   3. Model Price Picker — loads data/models.json, prices by task
+ *   3. Model Price Picker — prices by task from the bundled snapshot
  *
- * Everything runs client-side; the only network fetch is the local
- * models.json file, which is why the page must be served over HTTP
- * (fetch is blocked on file:// by browsers).
+ * Everything runs client-side. The price data is inlined in index.html
+ * (<script type="application/json" id="models-data">), so the page works
+ * from file:// and offline; data/models.json stays in the repo as the
+ * source of truth and is only a fetch fallback.
  */
 'use strict';
 
@@ -93,14 +94,33 @@ function makeOutputCard(headLabel, hookLabel, text) {
 }
 
 /* ================================================================
-   Tabs
+   Tabs — ARIA tab pattern: role=tablist/tab (in the HTML), arrow-key
+   switching, aria-selected + tabindex kept in sync here.
    ================================================================ */
-document.querySelectorAll('.tab').forEach((tab) => {
-  tab.addEventListener('click', () => {
-    document.querySelectorAll('.tab').forEach((t) => t.classList.remove('active'));
-    tab.classList.add('active');
-    document.querySelectorAll('.tool').forEach((s) => { s.hidden = true; });
-    document.getElementById('tab-' + tab.dataset.tab).hidden = false;
+const TABS = Array.from(document.querySelectorAll('.tab'));
+
+function activateTab(tab, moveFocus) {
+  TABS.forEach((t) => {
+    const active = t === tab;
+    t.classList.toggle('active', active);
+    t.setAttribute('aria-selected', active ? 'true' : 'false');
+    t.tabIndex = active ? 0 : -1;
+  });
+  document.querySelectorAll('.tool').forEach((s) => { s.hidden = true; });
+  document.getElementById('tab-' + tab.dataset.tab).hidden = false;
+  if (moveFocus) tab.focus();
+}
+
+TABS.forEach((tab) => {
+  tab.addEventListener('click', () => activateTab(tab, false));
+  tab.addEventListener('keydown', (e) => {
+    const i = TABS.indexOf(tab);
+    let next = null;
+    if (e.key === 'ArrowRight') next = TABS[(i + 1) % TABS.length];
+    else if (e.key === 'ArrowLeft') next = TABS[(i - 1 + TABS.length) % TABS.length];
+    else if (e.key === 'Home') next = TABS[0];
+    else if (e.key === 'End') next = TABS[TABS.length - 1];
+    if (next) { e.preventDefault(); activateTab(next, true); }
   });
 });
 
@@ -148,7 +168,7 @@ const SCORE_FACTORS = [
     id: 'posts', label: 'Google Posts / week', max: 15,
     score: (v) => (v.posts === 0 ? 0 : v.posts === 1 ? 10 : 15),
     gap: (v) => ({
-      title: 'No Google Posts this week (' + v.posts + ' per week)',
+      title: v.posts === 0 ? 'No Google Posts this week' : 'Only 1 Google Post per week',
       why: 'Posts keep your profile fresh and give customers a reason to choose you this week.',
       fix: 'Post at least once a week — an offer, a new product, or a photo from the shop. Use the Content Generator tab below to write a whole week in minutes.',
     }),
@@ -313,12 +333,56 @@ function runVisibilityScore(values) {
   document.getElementById('score-result').hidden = false;
 }
 
+/* Show or hide a field's inline error. Returns true when the field
+ * is valid (no error shown). Bad input is never silently corrected —
+ * the user sees the error and the score does not run. */
+function setFieldError(inputId, errorId, hasError) {
+  const input = document.getElementById(inputId);
+  const err = document.getElementById(errorId);
+  err.hidden = !hasError;
+  if (hasError) input.setAttribute('aria-invalid', 'true');
+  else input.removeAttribute('aria-invalid');
+  return !hasError;
+}
+
+function validateScoreForm() {
+  let ok = true;
+  let firstBad = null;
+
+  const ratingRaw = document.getElementById('sc-rating').value.trim();
+  const rating = parseFloat(ratingRaw);
+  const ratingBad = ratingRaw === '' || Number.isNaN(rating) || rating < 0 || rating > 5;
+  if (!setFieldError('sc-rating', 'sc-rating-error', ratingBad)) { ok = false; firstBad = 'sc-rating'; }
+
+  /* Review / photo / post counts: whole numbers, 0 or more. */
+  [['sc-reviews', 'sc-reviews-error'], ['sc-photos', 'sc-photos-error'], ['sc-posts', 'sc-posts-error']]
+    .forEach(([inputId, errorId]) => {
+      const raw = document.getElementById(inputId).value.trim();
+      const n = Number(raw);
+      const bad = raw === '' || !Number.isInteger(n) || n < 0;
+      if (!setFieldError(inputId, errorId, bad)) {
+        ok = false;
+        if (!firstBad) firstBad = inputId;
+      }
+    });
+
+  if (!ok && firstBad) document.getElementById(firstBad).focus();
+  return ok;
+}
+
+/* Clear a field's error as soon as the user starts fixing it. */
+[['sc-rating', 'sc-rating-error'], ['sc-reviews', 'sc-reviews-error'], ['sc-photos', 'sc-photos-error'], ['sc-posts', 'sc-posts-error']]
+  .forEach(([inputId, errorId]) => {
+    document.getElementById(inputId).addEventListener('input', () => setFieldError(inputId, errorId, false));
+  });
+
 function readScoreForm() {
   return {
     name: document.getElementById('sc-name').value.trim(),
     category: document.getElementById('sc-category').value,
     city: document.getElementById('sc-city').value.trim(),
-    /* Clamp the rating to 0-5 so a stray value cannot break the math. */
+    /* Validation already ran, so these are in range; the clamps below
+     * are belt-and-braces only and should never change a valid value. */
     rating: Math.min(5, Math.max(0, parseFloat(document.getElementById('sc-rating').value) || 0)),
     reviews: Math.max(0, parseInt(document.getElementById('sc-reviews').value, 10) || 0),
     photos: Math.max(0, parseInt(document.getElementById('sc-photos').value, 10) || 0),
@@ -330,6 +394,7 @@ function readScoreForm() {
 
 document.getElementById('score-form').addEventListener('submit', (e) => {
   e.preventDefault();
+  if (!validateScoreForm()) return;
   runVisibilityScore(readScoreForm());
 });
 
@@ -490,7 +555,7 @@ const TASK_PROFILES = {
 /* Quality floor for "best value" — see comment above. */
 const VALUE_FLOOR = { maxOutputPer1m: 10, maxInputPer1m: 2.5 };
 
-let MODELS = null; /* loaded once from data/models.json */
+let MODELS = null; /* loaded once from the inline block (or the fetch fallback) */
 
 function monthlyCost(model, words, task) {
   const totalTokens = words * TOKENS_PER_WORD;
@@ -531,13 +596,17 @@ function runPricePicker() {
     (bestValue === cheapest ? ' — same as cheapest' : '');
   document.getElementById('pick-value-cost').textContent = formatCost(bestValue.total) + ' / month';
 
-  document.getElementById('price-summary').textContent =
-    'For ' + words.toLocaleString() + ' words/month writing ' + task.label.toLowerCase() +
+  const priciest = priced[priced.length - 1];
+  const savings = priciest.total - cheapest.total;
+  const volumeText = 'For ' + words.toLocaleString() + ' words/month writing ' + task.label.toLowerCase() +
     ' (' + Math.round(words * TOKENS_PER_WORD).toLocaleString() + ' tokens ≈ ' +
-    Math.round(task.inputShare * 100) + '% input / ' + Math.round(task.outputShare * 100) + '% output), ' +
-    'the cheapest model saves you ' +
-    formatCost(priced[priced.length - 1].total - cheapest.total) +
-    '/month versus the priciest (' + priced[priced.length - 1].model.name + '). Estimates only.';
+    Math.round(task.inputShare * 100) + '% input / ' + Math.round(task.outputShare * 100) + '% output), ';
+  document.getElementById('price-summary').textContent =
+    savings === 0
+      ? volumeText + 'all listed models cost about the same for this volume. Estimates only.'
+      : volumeText + 'the cheapest model saves you ' +
+        formatCost(savings) +
+        '/month versus the priciest (' + priciest.model.name + '). Estimates only.';
 
   /* Top 3 table */
   const tbody = document.getElementById('top3-body');
@@ -573,21 +642,39 @@ document.getElementById('price-form').addEventListener('submit', (e) => {
   runPricePicker();
 });
 
-/* Load the price snapshot. fetch() only works over HTTP(S) — opening
- * index.html via file:// will fail here, which is why the error box
- * tells the user to serve the folder with a local HTTP server. */
-fetch('data/models.json')
-  .then((res) => {
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    return res.json();
-  })
-  .then((data) => {
-    MODELS = data.models;
+/* Load the price snapshot. Primary path: the JSON inlined in index.html
+ * as <script type="application/json" id="models-data"> — that works from
+ * file:// and offline. Fallback: fetch data/models.json (the source of
+ * truth kept in the repo); that path needs HTTP. If both fail, the
+ * error box is shown and the picker stays hidden. */
+function loadModels() {
+  const inline = document.getElementById('models-data');
+  if (inline) {
+    try {
+      const data = JSON.parse(inline.textContent);
+      if (Array.isArray(data.models) && data.models.length > 0) {
+        return Promise.resolve(data.models);
+      }
+    } catch (e) {
+      console.warn('ShopCopilot: inline price data unreadable, trying fetch', e);
+    }
+  }
+  return fetch('data/models.json')
+    .then((res) => {
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.json();
+    })
+    .then((data) => data.models);
+}
+
+loadModels()
+  .then((models) => {
+    MODELS = models;
     document.getElementById('price-loading').hidden = true;
     runPricePicker(); /* show a result immediately with the defaults */
   })
   .catch((err) => {
     document.getElementById('price-loading').hidden = true;
     document.getElementById('price-error').hidden = false;
-    console.error('ShopCopilot: could not load data/models.json', err);
+    console.error('ShopCopilot: could not load model prices', err);
   });

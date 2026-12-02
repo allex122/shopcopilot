@@ -101,6 +101,8 @@ body {
   width: 100%;
 }
 .form-grid input:focus, .form-grid select:focus { outline: 2px solid var(--gold); border-color: var(--gold); }
+.field-error { color: var(--red); font-weight: 700; font-size: 0.88rem; }
+.form-grid input[aria-invalid="true"] { border-color: var(--red); }
 .form-actions { grid-column: 1 / -1; }
 
 .btn {
@@ -189,6 +191,7 @@ table.breakdown td.num, table.breakdown th.num { text-align: right; }
 .pick-label { font-size: 0.9rem; font-weight: 700; color: var(--muted); margin: 0 0 4px; text-transform: uppercase; letter-spacing: 0.5px; }
 .pick-model { font-size: 1.25rem; font-weight: 800; color: var(--navy); margin: 0 0 4px; }
 .pick-cost { font-size: 1.5rem; font-weight: 800; color: var(--green); margin: 0; }
+.pick-floor { font-size: 0.85rem; color: var(--muted); margin: 8px 0 0; font-weight: 400; }
 .price-summary { text-align: center; color: var(--muted); }
 .math-detail { background: #fafbfc; border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px; margin-top: 16px; font-size: 0.92rem; }
 .math-detail p { margin: 4px 0; }

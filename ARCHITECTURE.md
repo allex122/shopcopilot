@@ -24,12 +24,14 @@ dentists, auto repair). Three tools on one page, tabbed:
 - **No backend, no API keys, no analytics, no tracking.** The app works offline once
   loaded. This is a deliberate constraint, not a missing feature — a small shop should
   not need an account or a key to check its own visibility.
-- **Price data is a static snapshot, fetched locally** (`fetch('data/models.json')`).
-  Source: Boss's public `llm-pricing-dataset` (github.com/allex122/llm-pricing-dataset),
-  commit `d051469`, 2026-12-01; cited in the app footer. The fetch means the page
-  must be served over HTTP (e.g. `python3 -m http.server`) — `fetch` is blocked on
-  `file://`. The app shows a plain-language error box explaining this if the load
-  fails, and logs the error to the console.
+- **Price data is a static snapshot, inlined in the page** (`<script
+  type="application/json" id="models-data">` in `index.html`; `app.js` reads it
+  from the DOM). Source: Boss's public `llm-pricing-dataset`
+  (github.com/allex122/llm-pricing-dataset), commit `d051469`, 2026-12-01;
+  cited in the app footer and next to the top-3 table. `data/models.json` is
+  kept in the repo as the source of truth and is only a fetch fallback, so
+  the page works from `file://` and truly offline. 12 models bundled
+  (Claude 3.5 Haiku added in the 2026-12-02 fix round).
 - **Rule-based content, not LLM calls.** The Content Generator uses fixed hook
   rotation (Mon offer → Sun CTA) with template slots filled from the shop's name,
   type, offer, city, plus small tone word-swaps (friendly / professional / playful).
@@ -44,6 +46,36 @@ dentists, auto repair). Three tools on one page, tabbed:
   context and can be unavailable on plain HTTP.
 - **No ranking guarantees anywhere in the copy.** Scores and plans are labelled
   estimates; the footer and the result panel both say so.
+
+## Fix round (2026-12-02, after a Claude/FableAI cross-check — parent triaged the review)
+
+- **Inline price data (was item 10).** RESOLVED: the snapshot is now inlined in
+  `index.html`; the app works from `file://` and offline. The "works offline
+  once loaded" claim is now true without qualification. `data/models.json`
+  stays as source of truth; fetch is fallback only.
+- **Rating validation (was item 7).** RESOLVED: an empty, non-numeric or
+  out-of-range rating now shows a visible inline error ("Please enter a rating
+  from 0 to 5") and the score does not run. Same inline-error treatment for
+  review/photo/post counts. No silent clamping of user input any more.
+- **Posts gap-title copy bug** (found by the parent, Claude missed it).
+  RESOLVED: posts = 1 now reads "Only 1 Google Post per week"; posts = 0
+  keeps "No Google Posts this week".
+- **Claude 3.5 Haiku added.** 12 models bundled now (was 11), input 0.8 /
+  output 4.0 per 1M, verbatim from source dataset commit `d051469`. A visible
+  note next to the top-3 table says "Prices: snapshot of the
+  llm-pricing-dataset, 2026-12-01 — check the provider before buying." The
+  "Best value" pick now states its floor underneath (output ≤ $10/1M and
+  input ≤ $2.50/1M).
+- **ARIA tab pattern (was item 6).** RESOLVED: `role="tablist"` / `role="tab"` /
+  `aria-selected` / `aria-controls` / `role="tabpanel"`, arrow-key + Home/End
+  switching, tabindex management. Click behaviour unchanged. Screen-reader
+  behaviour still not tested on a real screen reader.
+- **Price-summary edge.** RESOLVED: when cheapest total equals priciest total,
+  the summary reads "All listed models cost about the same for this volume."
+  instead of "saves you $0.00/month".
+- **Items 1–4 (rounding, token assumption, task splits, value floor)** are
+  unchanged and stay as documented — they were checked, not changed.
+- **Items 8–9 (copy fallback, content variety)** stay acceptable as documented.
 
 ## Trade-offs
 
@@ -71,24 +103,27 @@ dentists, auto repair). Three tools on one page, tabbed:
    threshold chosen to keep the pick off the cheapest tiny models while staying cheap.
    It is stated in the UI, but a reviewer should sanity-check whether the floor
    actually separates "good enough" models from toy ones for this dataset.
-5. **Price snapshot freshness.** 11 models from commit `d051469` (2026-12-01). The
-   dataset itself has 32 models; only 11 well-known ones were bundled. Check that
-   the 11 are still the right set and that no price in `models.json` drifted from
+5. **Price snapshot freshness.** 12 models from commit `d051469` (2026-12-01)
+   (was 11; Claude 3.5 Haiku added 2026-12-02 from the same commit). The
+   dataset itself has 32 models; only 12 well-known ones were bundled. Check that
+   the 12 are still the right set and that no price in `models.json` drifted from
    the source commit.
-6. **Accessibility.** Tabs are plain buttons (keyboard-focusable) and the score bar
-   has an `aria-label`, but there is no ARIA tab pattern (`role=tablist` /
-   `aria-selected`) and no focus management when switching tabs. Screen-reader
-   behaviour of the tab switch has not been tested.
-7. **Edge cases in scoring.** Negative or huge inputs are clamped in
-   `readScoreForm` (rating 0–5, counts ≥ 0), but a rating like 4.25 rounds via
-   `Math.round` and a decimal review count (e.g. 18.5) is truncated by `parseInt`.
-   Neither is validated with a visible error — the form silently corrects.
+6. **Accessibility.** Tabs now follow the ARIA tab pattern (`role=tablist` /
+   `aria-selected`, arrow-key switching, tabindex management — fixed
+   2026-12-02) and the score bar has an `aria-label`. Screen-reader behaviour
+   of the tab switch has not been tested on a real screen reader.
+7. **Edge cases in scoring.** A rating like 4.25 rounds via `Math.round` and is
+   accepted; a decimal review count (e.g. 18.5) now shows a visible inline
+   error instead of being silently truncated (fixed 2026-12-02). Empty or
+   non-numeric rating/count inputs show inline errors and the score does not
+   run.
 8. **Copy fallback.** The `execCommand` fallback is deprecated in browsers but
    still works; if both paths fail the button says "Copy failed" and the user can
    select the text manually. Untested on iOS Safari.
 9. **Content variety.** With one template per hook, two shops with the same inputs
    get identical weeks. Tone swaps change a few words only. Fine for a demo, thin
    for a real weekly routine — more template variants per hook would be the next step.
-10. **Offline claim.** "Works offline once loaded" is true for the page itself, but
-    `models.json` is fetched at load time; if the browser cache is cleared offline,
-    the Price Picker shows its error box while the other two tools still work.
+10. **Offline claim.** RESOLVED 2026-12-02: the price data is now inlined in
+    `index.html`, so the page works fully offline and from `file://`. The
+    fetch of `data/models.json` is only a fallback if the inline block is
+    missing or unreadable.
