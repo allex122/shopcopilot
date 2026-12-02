@@ -350,8 +350,10 @@ function validateScoreForm() {
   let firstBad = null;
 
   const ratingRaw = document.getElementById('sc-rating').value.trim();
-  const rating = parseFloat(ratingRaw);
-  const ratingBad = ratingRaw === '' || Number.isNaN(rating) || rating < 0 || rating > 5;
+  /* Strict parse: Number() rejects "4.2abc" (parseFloat would accept 4.2).
+     Google ratings are 1-5 stars, so 0 is invalid, not "no rating". */
+  const rating = Number(ratingRaw);
+  const ratingBad = ratingRaw === '' || Number.isNaN(rating) || rating <= 0 || rating > 5;
   if (!setFieldError('sc-rating', 'sc-rating-error', ratingBad)) { ok = false; firstBad = 'sc-rating'; }
 
   /* Review / photo / post counts: whole numbers, 0 or more. */
