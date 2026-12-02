@@ -18,7 +18,8 @@ python3 -m http.server 8000
 # open http://localhost:8000
 ```
 
-Or open the live demo: https://allex122.github.io/shopcopilot/
+Or open the live demo: https://raw.githack.com/allex122/shopcopilot/0f2ac1c/index.html
+(GitHub Pages is blocked on this account by a billing flag, so the demo runs from the same public repo files through a CDN. If Pages is fixed later, the demo moves back to https://allex122.github.io/shopcopilot/.)
 
 ## How the numbers work
 
